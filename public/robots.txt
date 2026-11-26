@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://hub.volticar.com.br/sitemap.xml
+Sitemap: https://hub.volticar.com.br/sitemap-paginas.xml
+Sitemap: https://hub.volticar.com.br/sitemap-guias.xml
+Sitemap: https://hub.volticar.com.br/sitemap-classificados.xml
+Sitemap: https://hub.volticar.com.br/sitemap-recarga.xml
+Sitemap: https://hub.volticar.com.br/sitemap-modelos.xml

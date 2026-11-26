@@ -1,0 +1,1 @@
+ALTER TABLE public.vehicle_models ADD COLUMN IF NOT EXISTS image_source TEXT;

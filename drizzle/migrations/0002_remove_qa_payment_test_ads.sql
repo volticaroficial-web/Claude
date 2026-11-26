@@ -1,0 +1,1 @@
+DELETE FROM public.workshops WHERE id IN (37,38) AND owner_user_id IN (SELECT id FROM public.users WHERE email = 'teste.pagamento+qa1@volticar.com.br');

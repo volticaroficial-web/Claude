@@ -1,0 +1,2 @@
+CREATE POLICY "Public read vehicle images" ON storage.objects FOR SELECT TO anon, authenticated USING (bucket_id = 'vehicle-images');
+CREATE POLICY "Service role manages vehicle images" ON storage.objects FOR ALL TO service_role USING (bucket_id = 'vehicle-images') WITH CHECK (bucket_id = 'vehicle-images');

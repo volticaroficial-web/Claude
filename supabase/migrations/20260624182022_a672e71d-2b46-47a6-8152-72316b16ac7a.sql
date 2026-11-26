@@ -1,0 +1,2 @@
+UPDATE public.vehicle_models SET image_url='https://qlyenxjnaxtpebazqewo.supabase.co/storage/v1/object/public/vehicle-images/463-geely-geometry-c.jpg', image_source='wikimedia_commons' WHERE id=463;
+UPDATE public.vehicle_models SET image_url='https://qlyenxjnaxtpebazqewo.supabase.co/storage/v1/object/public/vehicle-images/477-smart-1.jpg', image_source='wikimedia_commons' WHERE id=477;

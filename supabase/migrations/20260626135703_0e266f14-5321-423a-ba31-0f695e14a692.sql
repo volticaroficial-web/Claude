@@ -1,0 +1,2 @@
+ALTER TABLE public.qr_scans ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'scan';
+CREATE INDEX IF NOT EXISTS qr_scans_session_campaign_kind_idx ON public.qr_scans (session_id, campaign_id, kind);

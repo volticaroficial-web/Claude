@@ -1,0 +1,1 @@
+SELECT public.email_queue_dispatch();

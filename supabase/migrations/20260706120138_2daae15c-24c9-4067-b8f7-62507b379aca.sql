@@ -1,0 +1,1 @@
+ALTER TABLE public.user_notifications ADD COLUMN IF NOT EXISTS email_sent_at timestamptz;

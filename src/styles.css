@@ -1,0 +1,1024 @@
+@import "tailwindcss";
+@import "@fontsource/inter/300.css";
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/inter/700.css";
+@import "@fontsource/inter/800.css";
+@import "@fontsource/fraunces/400.css";
+@import "@fontsource/fraunces/500.css";
+@import "@fontsource/fraunces/600.css";
+@import "@fontsource/fraunces/700.css";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/500.css";
+@import "@fontsource/jetbrains-mono/700.css";
+@import "@fontsource/manrope/400.css";
+@import "@fontsource/manrope/500.css";
+@import "@fontsource/manrope/600.css";
+@import "@fontsource/manrope/700.css";
+@import "@fontsource/sora/500.css";
+@import "@fontsource/sora/600.css";
+@import "@fontsource/sora/700.css";
+@plugin "@tailwindcss/typography";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-card-border: hsl(var(--card-border));
+
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-popover-border: hsl(var(--popover-border));
+
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-primary-border: var(--primary-border);
+
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-secondary-border: var(--secondary-border);
+
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-muted-border: var(--muted-border);
+
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-accent-border: var(--accent-border);
+
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-destructive-border: var(--destructive-border);
+
+  --color-chart-1: hsl(var(--chart-1));
+  --color-chart-2: hsl(var(--chart-2));
+  --color-chart-3: hsl(var(--chart-3));
+  --color-chart-4: hsl(var(--chart-4));
+  --color-chart-5: hsl(var(--chart-5));
+
+  --color-sidebar: hsl(var(--sidebar));
+  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
+  --color-sidebar-border: hsl(var(--sidebar-border));
+  --color-sidebar-primary: hsl(var(--sidebar-primary));
+  --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
+  --color-sidebar-primary-border: var(--sidebar-primary-border);
+  --color-sidebar-accent: hsl(var(--sidebar-accent));
+  --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
+  --color-sidebar-accent-border: var(--sidebar-accent-border);
+  --color-sidebar-ring: hsl(var(--sidebar-ring));
+
+  --font-sans: var(--app-font-sans);
+  --font-serif: var(--app-font-serif);
+  --font-mono: var(--app-font-mono);
+  --font-display: var(--app-font-display);
+
+  --color-surface: hsl(var(--vc-surface));
+  --color-surface-2: hsl(var(--vc-surface-2));
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+/* LIGHT MODE */
+:root {
+  --button-outline: rgba(0,0,0, .10);
+  --badge-outline: rgba(0,0,0, .05);
+
+  --opaque-button-border-intensity: -8;
+
+  --elevate-1: rgba(0,0,0, .03);
+  --elevate-2: rgba(0,0,0, .08);
+
+  --background: 160 14% 97%;
+  --foreground: 165 10% 11%;
+  --border: 158 10% 88%;
+
+  --vc-surface: 158 11% 93%;
+  --vc-surface-2: 0 0% 100%;
+
+  --card: 0 0% 100%;
+  --card-foreground: 165 10% 11%;
+  --card-border: 158 10% 88%;
+  
+  --sidebar: 0 0% 98%;
+  --sidebar-foreground: 220 20% 12%;
+  --sidebar-border: 220 13% 91%;
+  --sidebar-primary: 151 100% 45%;
+  --sidebar-primary-foreground: 220 20% 12%;
+  --sidebar-accent: 220 14% 96%;
+  --sidebar-accent-foreground: 220 20% 12%;
+  --sidebar-ring: 151 100% 45%;
+  
+  --popover: 0 0% 100%;
+  --popover-foreground: 220 20% 12%;
+  --popover-border: 220 13% 91%;
+  
+  --primary: 151 100% 45%;
+  --primary-foreground: 220 20% 12%;
+  
+  --secondary: 158 11% 93%;
+  --secondary-foreground: 165 10% 11%;
+
+  --muted: 158 11% 94%;
+  --muted-foreground: 160 6% 45%;
+  
+  --accent: 151 100% 45%;
+  --accent-foreground: 220 20% 12%;
+  
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 0 0% 100%;
+  
+  --input: 220 13% 91%;
+  --ring: 151 100% 45%;
+  --chart-1: 151 100% 45%;
+  --chart-2: 170 80% 40%;
+  --chart-3: 140 70% 50%;
+  --chart-4: 160 90% 30%;
+  --chart-5: 180 60% 45%;
+
+  --app-font-sans: 'Manrope', 'Inter', sans-serif;
+  --app-font-display: 'Sora', 'Manrope', sans-serif;
+  --app-font-serif: Georgia, serif;
+  --app-font-mono: Menlo, monospace;
+  --radius: 0.875rem; /* 14px — VoltiCar design system */
+  --shadow-2xs: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0.00);
+  --shadow-xs: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0.00);
+  --shadow-sm: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0.00), 0px 1px 2px -1px hsl(202.8169 89.1213% 53.1373% / 0.00);
+  --shadow: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0.00), 0px 1px 2px -1px hsl(202.8169 89.1213% 53.1373% / 0.00);
+  --shadow-md: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0.00), 0px 2px 4px -1px hsl(202.8169 89.1213% 53.1373% / 0.00);
+  --shadow-lg: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0.00), 0px 4px 6px -1px hsl(202.8169 89.1213% 53.1373% / 0.00);
+  --shadow-xl: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0.00), 0px 8px 10px -1px hsl(202.8169 89.1213% 53.1373% / 0.00);
+  --shadow-2xl: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0.00);
+  --tracking-normal: 0em;
+  --spacing: 0.25rem;
+
+  --sidebar-primary-border: hsl(from hsl(var(--sidebar-primary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+  --sidebar-accent-border: hsl(from hsl(var(--sidebar-accent)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+  --primary-border: hsl(from hsl(var(--primary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+  --secondary-border: hsl(from hsl(var(--secondary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+  --muted-border: hsl(from hsl(var(--muted)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+  --accent-border: hsl(from hsl(var(--accent)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+  --destructive-border: hsl(from hsl(var(--destructive)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+}
+
+.dark {
+  --button-outline: rgba(255,255,255, .10);
+  --badge-outline: rgba(255,255,255, .05);
+
+  --opaque-button-border-intensity: 9;
+
+  --elevate-1: rgba(255,255,255, .04);
+  --elevate-2: rgba(255,255,255, .09);
+
+  --background: 220 20% 8%;
+  --foreground: 0 0% 98%;
+  --border: 220 20% 18%;
+
+  --vc-surface: 220 20% 12%;
+  --vc-surface-2: 220 20% 14%;
+
+  --card: 220 20% 12%;
+  --card-foreground: 0 0% 98%;
+  --card-border: 220 20% 18%;
+  
+  --sidebar: 220 20% 10%;
+  --sidebar-foreground: 0 0% 98%;
+  --sidebar-border: 220 20% 18%;
+  --sidebar-primary: 151 100% 45%;
+  --sidebar-primary-foreground: 220 20% 12%;
+  --sidebar-accent: 220 20% 16%;
+  --sidebar-accent-foreground: 0 0% 98%;
+  --sidebar-ring: 151 100% 45%;
+  
+  --popover: 220 20% 12%;
+  --popover-foreground: 0 0% 98%;
+  --popover-border: 220 20% 18%;
+  
+  --primary: 151 100% 45%;
+  --primary-foreground: 220 20% 12%;
+  
+  --secondary: 220 20% 16%;
+  --secondary-foreground: 0 0% 98%;
+  
+  --muted: 220 20% 16%;
+  --muted-foreground: 220 14% 65%;
+  
+  --accent: 151 100% 45%;
+  --accent-foreground: 220 20% 12%;
+  
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 0 0% 100%;
+  
+  --input: 220 20% 18%;
+  --ring: 151 100% 45%;
+  --chart-1: 151 100% 45%;
+  --chart-2: 170 80% 40%;
+  --chart-3: 140 70% 50%;
+  --chart-4: 160 90% 30%;
+  --chart-5: 180 60% 45%;
+
+  --shadow-2xs: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0.00);
+  --shadow-xs: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0.00);
+  --shadow-sm: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0.00), 0px 1px 2px -1px hsl(202.8169 89.1213% 53.1373% / 0.00);
+  --shadow: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0.00), 0px 1px 2px -1px hsl(202.8169 89.1213% 53.1373% / 0.00);
+  --shadow-md: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0.00), 0px 2px 4px -1px hsl(202.8169 89.1213% 53.1373% / 0.00);
+  --shadow-lg: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0.00), 0px 4px 6px -1px hsl(202.8169 89.1213% 53.1373% / 0.00);
+  --shadow-xl: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0.00), 0px 8px 10px -1px hsl(202.8169 89.1213% 53.1373% / 0.00);
+  --shadow-2xl: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0.00);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+  }
+}
+
+/**
+ * Using the elevate system.
+ * Automatic contrast adjustment.
+ *
+ * <element className="hover-elevate" />
+ * <element className="active-elevate-2" />
+ *
+ * // Using the tailwind utility when a data attribute is "on"
+ * <element className="toggle-elevate data-[state=on]:toggle-elevated" />
+ * // Or manually controlling the toggle state
+ * <element className="toggle-elevate toggle-elevated" />
+ *
+ * Elevation systems have to handle many states.
+ * - not-hovered, vs. hovered vs. active  (three mutually exclusive states)
+ * - toggled or not
+ * - focused or not (this is not handled with these utilities)
+ *
+ * Even without handling focused or not, this is six possible combinations that
+ * need to be distinguished from eachother visually.
+ */
+@layer utilities {
+
+  /* Hide ugly search cancel button in Chrome until we can style it properly */
+  input[type="search"]::-webkit-search-cancel-button {
+    @apply hidden;
+  }
+
+  /* Placeholder styling for contentEditable div */
+  [contenteditable][data-placeholder]:empty::before {
+    content: attr(data-placeholder);
+    color: hsl(var(--muted-foreground));
+    pointer-events: none;
+  }
+
+  /* .no-default-hover-elevate/no-default-active-elevate is an escape hatch so consumers of
+   * buttons/badges can remove the automatic brightness adjustment on interactions
+   * and program their own. */
+  .no-default-hover-elevate {}
+
+  .no-default-active-elevate {}
+
+
+  /**
+   * Toggleable backgrounds go behind the content. Hoverable/active goes on top.
+   * This way they can stack/compound. Both will overlap the parent's borders!
+   * So borders will be automatically adjusted both on toggle, and hover/active,
+   * and they will be compounded.
+   */
+  .toggle-elevate::before,
+  .toggle-elevate-2::before {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0px;
+    /*border-radius: inherit;   match rounded corners */
+    border-radius: inherit;
+    z-index: -1;
+    /* sits behind content but above backdrop */
+  }
+
+  .toggle-elevate.toggle-elevated::before {
+    background-color: var(--elevate-2);
+  }
+
+  /* If there's a 1px border, adjust the inset so that it covers that parent's border */
+  .border.toggle-elevate::before {
+    inset: -1px;
+  }
+
+  /* Does not work on elements with overflow:hidden! */
+  .hover-elevate:not(.no-default-hover-elevate),
+  .active-elevate:not(.no-default-active-elevate),
+  .hover-elevate-2:not(.no-default-hover-elevate),
+  .active-elevate-2:not(.no-default-active-elevate) {
+    position: relative;
+    z-index: 0;
+  }
+
+  .hover-elevate:not(.no-default-hover-elevate)::after,
+  .active-elevate:not(.no-default-active-elevate)::after,
+  .hover-elevate-2:not(.no-default-hover-elevate)::after,
+  .active-elevate-2:not(.no-default-active-elevate)::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0px;
+    /*border-radius: inherit;   match rounded corners */
+    border-radius: inherit;
+    z-index: 999;
+    /* sits in front of content */
+  }
+
+  .hover-elevate:hover:not(.no-default-hover-elevate)::after,
+  .active-elevate:active:not(.no-default-active-elevate)::after {
+    background-color: var(--elevate-1);
+  }
+
+  .hover-elevate-2:hover:not(.no-default-hover-elevate)::after,
+  .active-elevate-2:active:not(.no-default-active-elevate)::after {
+    background-color: var(--elevate-2);
+  }
+
+  /* If there's a 1px border, adjust the inset so that it covers that parent's border */
+  .border.hover-elevate:not(.no-hover-interaction-elevate)::after,
+  .border.active-elevate:not(.no-active-interaction-elevate)::after,
+  .border.hover-elevate-2:not(.no-hover-interaction-elevate)::after,
+  .border.active-elevate-2:not(.no-active-interaction-elevate)::after,
+  .border.hover-elevate:not(.no-hover-interaction-elevate)::after {
+    inset: -1px;
+  }
+}
+
+/* OBD·APP: unifica todas as abas no visual escuro/neon do mockup. */
+.obd-app-shell {
+  --obd-neon: #22c55e;
+  --obd-cyan: #22d3ee;
+  --obd-card-shadow: 0 18px 44px -28px rgba(34, 197, 94, 0.48), inset 0 1px 0 rgba(255,255,255,.05);
+}
+
+.obd-app-shell .obd-unified .bg-white,
+.obd-app-shell .obd-unified .bg-zinc-50,
+.obd-app-shell .obd-unified .bg-zinc-50\/60,
+.obd-app-shell .obd-unified .bg-zinc-50\/80,
+.obd-app-shell .obd-unified .bg-blue-50\/60,
+.obd-app-shell .obd-unified .bg-emerald-50,
+.obd-app-shell .obd-unified .bg-amber-50,
+.obd-app-shell .obd-unified .bg-amber-50\/60,
+.obd-app-shell .obd-unified .bg-gradient-to-br {
+  background: color-mix(in oklab, var(--obd-surface) 92%, transparent) !important;
+  box-shadow: var(--obd-card-shadow);
+}
+
+.obd-app-shell .obd-unified .border-zinc-100,
+.obd-app-shell .obd-unified .border-zinc-200,
+.obd-app-shell .obd-unified .border-blue-300,
+.obd-app-shell .obd-unified .border-emerald-100,
+.obd-app-shell .obd-unified .border-amber-100,
+.obd-app-shell .obd-unified .border-amber-200 {
+  border-color: var(--obd-border) !important;
+}
+
+.obd-app-shell .obd-unified .text-zinc-900,
+.obd-app-shell .obd-unified .text-blue-900,
+.obd-app-shell .obd-unified .text-emerald-900,
+.obd-app-shell .obd-unified .text-amber-900,
+.obd-app-shell .obd-unified .text-zinc-700 {
+  color: var(--obd-fg) !important;
+}
+
+.obd-app-shell .obd-unified .text-zinc-500,
+.obd-app-shell .obd-unified .text-zinc-400,
+.obd-app-shell .obd-unified .text-blue-700\/80,
+.obd-app-shell .obd-unified .text-emerald-700\/70,
+.obd-app-shell .obd-unified .text-amber-700\/70 {
+  color: var(--obd-fg-muted) !important;
+}
+
+.obd-app-shell .obd-neon-panel {
+  background:
+    radial-gradient(120% 120% at 15% 0%, color-mix(in oklab, var(--obd-neon) 11%, transparent), transparent 44%),
+    color-mix(in oklab, var(--obd-surface) 94%, transparent);
+  border: 1px solid var(--obd-border);
+  box-shadow: var(--obd-card-shadow);
+}
+
+.obd-app-shell .obd-neon-text {
+  color: var(--obd-neon);
+  text-shadow: 0 0 16px color-mix(in oklab, var(--obd-neon) 65%, transparent), 0 0 34px color-mix(in oklab, var(--obd-neon) 32%, transparent);
+}
+@utility scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+/* ---- Capacitor native app: safe-area (notch iPhone, gesture bar Android) ---- */
+@layer base {
+  html, body {
+    background-color: hsl(var(--background));
+    /* Impede overflow horizontal em telas estreitas (ex.: Samsung M23 ~360px).
+       Qualquer elemento mais largo que a viewport é clipado em vez de
+       esticar o body inteiro e fazer aparecer barra/zoom lateral. */
+    max-width: 100vw;
+    /* `clip` (em vez de `hidden`) evita criar um scroll container, o que
+       quebraria `position: sticky` dos cabeçalhos do app. */
+    overflow-x: clip;
+    /* Elimina o "rubber-band" (bounce) ao puxar a tela para baixo no topo:
+       sem isso o documento inteiro é arrastado e a faixa da status bar
+       desce junto, expondo a área do relógio/bateria. Não afeta a rolagem
+       normal para cima/baixo. */
+    overscroll-behavior-y: none;
+    /* Bloqueia zoom por gesto/duplo-toque no iOS Safari. */
+    touch-action: manipulation;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  /* O inset superior é aplicado UMA única vez, no wrapper do Layout
+     (src/components/layout.tsx) ou nos headers fixos das telas nativas.
+     Aqui tratamos apenas as bordas laterais/inferior. */
+  body {
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  /* Evita que imagens/vídeos/iframes sem largura explícita estourem o layout. */
+  img, video, iframe, svg, canvas {
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* Cabeçalhos fixos no app nativo: grudam logo ABAIXO da status bar,
+   nunca invadindo a área do relógio/bateria. */
+.safe-sticky-top {
+  top: env(safe-area-inset-top, 0px);
+}
+/* Blenda o próprio conteúdo ao rolar: gruda logo abaixo da barra superior fixa
+   (altura publicada por useTopbarOffset) somada à área do relógio/bateria.
+   Sem barra fixa visível (desktop), a régua é 0 e o bloco vai ao topo. */
+@utility stick-below-bar {
+  position: sticky;
+  top: calc(env(safe-area-inset-top, 0px) + var(--vc-topbar-h, 0px));
+}
+/* Faixa opaca que cobre a status bar enquanto o conteúdo rola por baixo. */
+.safe-status-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top, 0px);
+  background-color: hsl(var(--background));
+  z-index: 1200;
+  pointer-events: none;
+}
+/* Reforço: durante um eventual bounce residual, a faixa se estende para
+   cima (fora da viewport) de modo que nunca apareça um vão transparente
+   sobre o relógio/bateria. */
+.safe-status-bar::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 240px;
+  background-color: hsl(var(--background));
+}
+@layer base {
+  /* Quebra apenas palavras genuinamente longas (URLs, e-mails, tokens) */
+  .break-words {
+    overflow-wrap: break-word;
+    word-break: break-word;
+  }
+}
+
+/* Ajustes locais para telas estreitas. Não altere --spacing aqui: no Tailwind
+   v4 ele dimensiona também ícones e controles, deixando toda a interface
+   menor e borrada justamente nos aparelhos compactos. */
+@media (max-width: 400px) {
+  .fluid-3xl { font-size: 1.5rem; }
+  .fluid-2xl { font-size: 1.25rem; }
+  .fluid-xl { font-size: 1.1rem; }
+  .fluid-lg { font-size: 0.95rem; }
+
+  /* Compactação segura: afeta somente containers, nunca componentes. */
+  .container { padding-left: 0.75rem; padding-right: 0.75rem; }
+}
+
+@layer base {
+  /* Quebra apenas palavras genuinamente longas (URLs, e-mails, tokens)
+     em containers estreitos, SEM quebrar palavras normais no meio.
+     "anywhere" quebrava "veículo" como "veícul\no" em telas pequenas. */
+  p, span, h1, h2, h3, h4, h5, h6, li, a, td {
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+  /* Títulos/nomes curtos ganham balanceamento automático de linhas em
+     navegadores modernos, evitando "órfãs" feias no mobile. */
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+  }
+  /* Parágrafos longos evitam última linha com uma única palavra solta. */
+  p {
+    text-wrap: pretty;
+  }
+  /* iOS Safari só aplica zoom automático em campos com font-size < 16px.
+     Forçando 16px no foco resolve "tela com zoom" ao tocar input/textarea
+     em todas as páginas, sem afetar o design (usa max() para preservar
+     tamanhos maiores quando o componente define um). */
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}
+
+/* Utilitário para telas que precisam ocupar a viewport real (subtraindo
+   teclado e barras dinâmicas do navegador). Use em chats, formulários
+   longos, modais full-screen. */
+@layer utilities {
+  .h-dvh { height: 100dvh; }
+  .min-h-dvh { min-height: 100dvh; }
+  .max-h-dvh { max-height: 100dvh; }
+  /* Espaço reservado para o teclado virtual (preenchido por
+     src/lib/keyboard-aware.ts via --kb-inset em <html>). */
+  .pb-kb { padding-bottom: var(--kb-inset, 0px); }
+  .mb-kb { margin-bottom: var(--kb-inset, 0px); }
+}
+
+/* ============================================================
+ * Tipografia fluida + truncagem consistente (Opção C)
+ * Aplicada globalmente: web, Android, iOS.
+ * - fluid-*: fontes que escalam entre mobile e desktop via clamp()
+ * - title-clip: título de card/linha que trunca com "…" sem quebrar
+ *   palavras (evita "veícul\no" no mobile)
+ * - title-clip-2: mesmo comportamento em 2 linhas máx.
+ * ============================================================ */
+@utility fluid-xs   { font-size: clamp(0.72rem, 0.68rem + 0.20vw, 0.80rem); line-height: 1.35; }
+@utility fluid-sm   { font-size: clamp(0.82rem, 0.78rem + 0.25vw, 0.92rem); line-height: 1.4; }
+@utility fluid-base { font-size: clamp(0.92rem, 0.88rem + 0.30vw, 1.05rem); line-height: 1.5; }
+@utility fluid-lg   { font-size: clamp(1.02rem, 0.96rem + 0.45vw, 1.20rem); line-height: 1.4; }
+@utility fluid-xl   { font-size: clamp(1.15rem, 1.02rem + 0.75vw, 1.45rem); line-height: 1.3; }
+@utility fluid-2xl  { font-size: clamp(1.35rem, 1.12rem + 1.20vw, 1.85rem); line-height: 1.2; }
+@utility fluid-3xl  { font-size: clamp(1.65rem, 1.25rem + 2.00vw, 2.50rem); line-height: 1.15; }
+
+@utility title-clip {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+@utility title-clip-2 {
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+@utility title-clip-3 {
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+/* Guard-rail: cards e itens de lista comuns nunca devem estourar a
+   largura do container pai por causa de um filho flex sem min-w-0.
+   Aplica min-width: 0 em qualquer descendente direto de flex/grid
+   que tenha a marcação [data-truncate-parent]. */
+[data-truncate-parent] > * {
+  min-width: 0;
+}
+
+/* Quando o teclado está aberto, eleva elementos fixos no rodapé (bottom-nav,
+   footers de modais) acima da área coberta pelo teclado. */
+html.kb-open .fixed.bottom-0,
+html.kb-open [data-kb-lift] {
+  transform: translateY(calc(var(--kb-inset, 0px) * -1));
+  transition: transform 180ms ease-out;
+}
+
+/* Modais Radix Dialog: garante espaço inferior suficiente para o teclado,
+   evitando que botões de ação fiquem escondidos atrás dele. */
+html.kb-open [role="dialog"],
+html.kb-open [role="alertdialog"] {
+  padding-bottom: calc(max(1.5rem, env(safe-area-inset-bottom)) + var(--kb-inset, 0px)) !important;
+}
+
+
+/* ---- Leaflet z-index cap: keep map UI below app header/menus/overlays ---- */
+.leaflet-pane,
+.leaflet-top,
+.leaflet-bottom,
+.leaflet-control,
+.leaflet-popup-pane,
+.leaflet-tooltip-pane {
+  z-index: 30 !important;
+}
+.leaflet-container {
+  z-index: 0;
+}
+
+/* ---- Hide Lovable badge / edit-with overlays ---- */
+a[href*="lovable.dev"],
+iframe[src*="lovable.dev"],
+div[style*="Edit with Lovable"],
+.lovable-badge {
+  display: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  position: absolute !important;
+  z-index: -9999 !important;
+}
+
+/* ============================================================
+ * OBD Cockpit — tokens escopados (Mono Grid cockpit, iOS-like)
+ * Não vazam para o resto do app. Aplicados em [data-obd-cockpit].
+ * ============================================================ */
+[data-obd-cockpit] {
+  --obd-bg: #000000;
+  --obd-surface: rgba(24, 24, 27, 0.4);
+  --obd-border: #27272a;
+  --obd-fg: #fafafa;
+  --obd-fg-muted: #71717a;
+  --obd-accent: #3b82f6;
+  --obd-rec: #ef4444;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+
+/* ============================================================
+ * VOLTICAR DESIGN SYSTEM v1
+ * Tokens de superfície, elevação, tipografia e componentes
+ * exclusivos do Hub. Use estas utilities em vez de estilos
+ * genéricos do shadcn para manter a identidade própria.
+ * ============================================================ */
+:root {
+  --vc-ring: 151 100% 45%;
+  --vc-radius-sm: 0.75rem;
+  --vc-radius: 1.25rem;
+  --vc-radius-lg: 1.75rem;
+  --vc-shadow-soft: 0 1px 2px rgba(16, 32, 26, 0.04), 0 8px 24px -18px rgba(16, 32, 26, 0.35);
+  --vc-shadow-lift: 0 2px 4px rgba(16, 32, 26, 0.05), 0 18px 40px -24px rgba(16, 32, 26, 0.45);
+  --vc-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.dark {
+  --vc-shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px -22px rgba(0, 0, 0, 0.8);
+  --vc-shadow-lift: 0 2px 6px rgba(0, 0, 0, 0.5), 0 22px 48px -26px rgba(0, 0, 0, 0.9);
+}
+
+/* Tipografia --------------------------------------------------- */
+@utility vc-display {
+  font-family: var(--app-font-display);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+@utility vc-eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: hsl(var(--muted-foreground));
+}
+@utility vc-metric {
+  font-family: var(--app-font-display);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* Superfícies / cards ------------------------------------------ */
+@utility vc-panel {
+  background-color: hsl(var(--vc-surface-2));
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--vc-radius);
+  box-shadow: var(--vc-shadow-soft);
+}
+@utility vc-panel-muted {
+  background-color: hsl(var(--vc-surface));
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--vc-radius);
+}
+@utility vc-panel-ink {
+  background-color: hsl(165 12% 9%);
+  color: hsl(0 0% 100%);
+  border: 1px solid hsl(165 12% 14%);
+  border-radius: var(--vc-radius-lg);
+}
+@utility vc-lift {
+  transition: transform 180ms var(--vc-ease), box-shadow 180ms var(--vc-ease), border-color 180ms var(--vc-ease);
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--vc-shadow-lift);
+    border-color: color-mix(in oklab, hsl(var(--primary)) 45%, transparent);
+  }
+}
+
+/* Controles ----------------------------------------------------- */
+@utility vc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 2.75rem;
+  padding-inline: 1.25rem;
+  border-radius: var(--vc-radius-sm);
+  font-weight: 600;
+  font-size: 0.875rem;
+  background-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  transition: transform 150ms var(--vc-ease), filter 150ms var(--vc-ease);
+  &:hover { filter: brightness(0.94); }
+  &:active { transform: scale(0.98); }
+}
+@utility vc-btn-quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 2.75rem;
+  padding-inline: 1.25rem;
+  border-radius: var(--vc-radius-sm);
+  font-weight: 600;
+  font-size: 0.875rem;
+  background-color: hsl(var(--vc-surface));
+  color: hsl(var(--foreground));
+  border: 1px solid hsl(var(--border));
+  transition: transform 150ms var(--vc-ease), border-color 150ms var(--vc-ease);
+  &:hover { border-color: color-mix(in oklab, hsl(var(--primary)) 50%, transparent); }
+  &:active { transform: scale(0.98); }
+}
+@utility vc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background-color: hsl(var(--vc-surface));
+  border: 1px solid hsl(var(--border));
+  color: hsl(var(--foreground));
+}
+@utility vc-chip-accent {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background-color: color-mix(in oklab, hsl(var(--primary)) 14%, transparent);
+  color: color-mix(in oklab, hsl(var(--primary)) 78%, hsl(var(--foreground)));
+  border: 1px solid color-mix(in oklab, hsl(var(--primary)) 26%, transparent);
+}
+@utility vc-input {
+  height: 2.75rem;
+  width: 100%;
+  border-radius: var(--vc-radius-sm);
+  background-color: hsl(var(--vc-surface));
+  border: 1px solid transparent;
+  padding-inline: 2.5rem 0.875rem;
+  font-size: 0.875rem;
+  outline: none;
+  transition: border-color 150ms var(--vc-ease), box-shadow 150ms var(--vc-ease);
+  &:focus {
+    border-color: color-mix(in oklab, hsl(var(--primary)) 55%, transparent);
+    box-shadow: 0 0 0 4px color-mix(in oklab, hsl(var(--primary)) 14%, transparent);
+  }
+}
+@utility vc-icon-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.75rem;
+  width: 2.75rem;
+  border-radius: var(--vc-radius-sm);
+  background-color: color-mix(in oklab, hsl(var(--primary)) 12%, transparent);
+  color: color-mix(in oklab, hsl(var(--primary)) 80%, hsl(var(--foreground)));
+}
+
+/* Microinterações ---------------------------------------------- */
+@utility vc-fade-up {
+  animation: vc-fade-up 420ms var(--vc-ease) both;
+}
+@keyframes vc-fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================================
+ * Aparelhos antigos / de baixo desempenho (ex.: Redmi Note 10,
+ * WebView desatualizada, pouca memória).
+ * A classe .low-end é aplicada em <html> por src/lib/low-end.ts.
+ * Objetivo: evitar travamentos, fechamento inesperado do app e
+ * texto cortado — desligando efeitos caros de GPU/memória.
+ * ============================================================ */
+html.low-end *,
+html.low-end *::before,
+html.low-end *::after,
+html.android-compact *,
+html.android-compact *::before,
+html.android-compact *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  filter: none !important;
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+html.low-end .vc-fade-up { animation: none !important; opacity: 1 !important; transform: none !important; }
+html.android-compact .vc-fade-up { animation: none !important; opacity: 1 !important; transform: none !important; }
+/* Superfícies translúcidas viram sólidas: sem blur o texto por baixo
+   ficava sobreposto/ilegível em WebViews antigas.
+   Exceção: as barras do OBD2 (.obd-bar) têm tema escuro próprio. */
+html.low-end header:not(.obd-bar),
+html.low-end nav:not(.obd-bar),
+html.low-end [data-mobile-header]:not(.obd-bar),
+html.android-compact header:not(.obd-bar),
+html.android-compact nav:not(.obd-bar),
+html.android-compact [data-mobile-header]:not(.obd-bar) {
+  background-color: hsl(var(--background)) !important;
+}
+
+/* ---- Barras do módulo OBD2 (cabeçalho + navegação inferior) ----
+   Vidro escuro sobre o shell OBD. Sem blur (WebView antiga, low-end,
+   Android compacto) cai para fundo sólido escuro para manter os
+   ícones brancos sempre visíveis. */
+.obd-bar {
+  background-color: rgba(10, 14, 26, 0.72);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border-color: var(--obd-border, rgba(255, 255, 255, 0.12));
+  color: var(--obd-fg, #fff);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .obd-bar {
+    background-color: var(--obd-bg, #0a0e1a);
+  }
+}
+
+html.low-end .obd-bar,
+html.android-compact .obd-bar {
+  background-color: var(--obd-bg, #0a0e1a) !important;
+  background-image: none !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+
+/* Radix/Vaul usam grandes camadas animadas nos menus. No Android compacto,
+   uma transição opaca simples evita picos de GPU sem mudar o layout. */
+html.android-compact [data-radix-dialog-overlay],
+html.android-compact [data-vaul-overlay] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Evita barra/corte horizontal em telas estreitas */
+html, body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+/* ============================================================
+ * Tab bar inferior (estilo iOS) — superfície própria para nunca
+ * se confundir com o fundo da página.
+ * ============================================================ */
+.vc-tabbar {
+  background-color: hsl(var(--card) / 0.62);
+  background-image: linear-gradient(
+    to bottom,
+    hsl(0 0% 100% / 0.10),
+    hsl(0 0% 100% / 0.02) 45%,
+    hsl(0 0% 0% / 0.03)
+  );
+  backdrop-filter: blur(30px) saturate(180%);
+  border: 1px solid hsl(var(--card-border) / 0.7);
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100% / 0.28),
+    inset 0 -1px 0 hsl(0 0% 0% / 0.05),
+    0 1px 2px hsl(0 0% 0% / 0.05),
+    0 10px 30px -10px hsl(0 0% 0% / 0.20);
+}
+
+.dark .vc-tabbar {
+  background-color: hsl(var(--card) / 0.52);
+  background-image: linear-gradient(
+    to bottom,
+    hsl(0 0% 100% / 0.07),
+    hsl(0 0% 100% / 0.015) 50%,
+    hsl(0 0% 0% / 0.06)
+  );
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100% / 0.12),
+    inset 0 -1px 0 hsl(0 0% 0% / 0.20),
+    0 10px 30px -12px hsl(0 0% 0% / 0.55);
+}
+
+/* Pílula translúcida do item ativo (vidro, sem neon) */
+.vc-tab-active {
+  background-color: hsl(var(--primary) / 0.14);
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100% / 0.22),
+    0 1px 3px hsl(0 0% 0% / 0.08);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .vc-tabbar {
+    background-color: hsl(var(--card));
+    background-image: none;
+  }
+}
+
+/* Em aparelhos fracos o blur e a sombra são desligados globalmente;
+   a barra recebe fundo sólido + borda para manter o contraste. */
+html.low-end .vc-tabbar,
+html.android-compact .vc-tabbar {
+  background-color: hsl(var(--card)) !important;
+  background-image: none !important;
+  border-color: hsl(var(--border)) !important;
+  box-shadow: 0 -1px 0 hsl(var(--border)) !important;
+}
+
+html.low-end .vc-tab-active,
+html.android-compact .vc-tab-active {
+  box-shadow: none !important;
+}
+
+.charging-map-viewport,
+.product-modal-viewport {
+  height: calc(100vh - 82px);
+}
+
+.product-modal-viewport {
+  height: 100vh;
+}
+
+@supports (height: 100dvh) {
+  .charging-map-viewport { height: calc(100dvh - 82px); }
+  .product-modal-viewport { height: 100dvh; }
+}
+
+@media (min-width: 768px) {
+  .charging-map-viewport { height: calc(100vh - 64px); }
+  @supports (height: 100dvh) {
+    .charging-map-viewport { height: calc(100dvh - 64px); }
+  }
+}
+
+/* Fallback para WebViews sem suporte a color-mix(): o valor inválido
+   fazia a regra inteira ser descartada, deixando textos sem contraste. */
+@supports not (color: color-mix(in oklab, red 50%, transparent)) {
+  .vc-icon-tile {
+    background-color: hsl(var(--muted));
+    color: hsl(var(--foreground));
+  }
+}
+
+/* Fallback para 100dvh (WebView < Chrome 108) */
+@supports not (height: 100dvh) {
+  .h-dvh { height: 100vh; }
+  .min-h-dvh { min-height: 100vh; }
+  .max-h-dvh { max-height: 100vh; }
+}
+
+/* ============================================================
+ * Botão flutuante (FAB) — sempre acima do menu inferior,
+ * respeitando a área segura do iPhone/Android.
+ * ============================================================ */
+.vc-fab {
+  position: fixed;
+  right: 1rem;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 86px);
+  z-index: 900;
+}
+
+@media (min-width: 768px) {
+  .vc-fab {
+    right: 1.5rem;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 1.5rem);
+  }
+}

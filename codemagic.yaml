@@ -1,0 +1,739 @@
+# Codemagic CI/CD — VoltiCar Android
+#
+# Pipeline para gerar .aab assinado pronto pra Google Play Console.
+# iOS está comentado abaixo — descomentar quando a conta Apple Developer estiver ativa.
+#
+# Setup no Codemagic:
+# 1. Conectar este repositório.
+# 2. Adicionar variável CM_KEYSTORE (upload do .jks) + CM_KEYSTORE_PASSWORD + CM_KEY_ALIAS + CM_KEY_PASSWORD.
+# 3. Adicionar credencial GCLOUD_SERVICE_ACCOUNT_CREDENTIALS (JSON service account Google Play).
+# 4. Disparar o workflow "android-workflow".
+
+workflows:
+  android-workflow:
+    name: VoltiCar Android
+    max_build_duration: 60
+    # Android não precisa de máquina Mac. Linux X2 é a opção mais barata no Codemagic
+    # e reduz o custo por build quando a cobrança pré-paga está ativa.
+    instance_type: linux_x2
+    environment:
+      android_signing:
+        - volticar_keystore      # nome da Code Signing Identity cadastrada no Codemagic (Teams → Code signing identities → Android keystores)
+      # GOOGLE_SERVICES_JSON vem do grupo "firebase" (tudo em minúsculas)
+      # cadastrado em Teams → Environment variable groups → firebase.
+      groups:
+        - firebase
+      node: 22
+      java: 21
+      vars:
+        PACKAGE_NAME: "br.com.volticar.hub"
+    scripts:
+      - name: Install dependencies
+        script: |
+          npm install -g bun
+          bun install
+      - name: Build web bundle
+        script: |
+          bun run build || true
+          # Capacitor usa server.url (hub.volticar.com.br), então o webDir
+          # só precisa existir com um index.html stub.
+          mkdir -p dist
+          if [ ! -f dist/index.html ]; then
+            echo '<!doctype html><meta http-equiv="refresh" content="0;url=https://hub.volticar.com.br">' > dist/index.html
+          fi
+      - name: Add Android platform
+        script: |
+          set -e
+          if [ ! -d "android" ]; then
+            bunx cap add android
+          fi
+          bunx cap sync android
+      - name: Inject Android widget (homescreen)
+        script: |
+          set -e
+          bash scripts/inject-android-widget.sh
+      - name: Configure Firebase (google-services)
+        script: |
+          set -e
+          FIREBASE_ENABLED=false
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "ERRO: GOOGLE_SERVICES_JSON ausente no Codemagic. Push nativo e obrigatorio para este app."
+            echo "Crie o grupo Teams → Environment variables → Environment variable groups → firebase e adicione GOOGLE_SERVICES_JSON."
+            echo "Cole o conteúdo inteiro do google-services.json ou envie como variável do tipo File."
+            exit 1
+          else
+            if [ -f "$GOOGLE_SERVICES_JSON" ]; then
+              cp "$GOOGLE_SERVICES_JSON" android/app/google-services.json
+            else
+              echo "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+            fi
+            BYTES=$(wc -c < android/app/google-services.json)
+            echo "google-services.json escrito ($BYTES bytes)"
+            if [ "$BYTES" -lt 200 ]; then
+              echo "ERRO: google-services.json parece invalido (muito pequeno)."
+              exit 1
+            else
+              # Valida JSON e confere package_name. Como push é obrigatório,
+              # qualquer erro aqui deve interromper o build.
+              if python3 << 'PYEOF'
+          import json, sys
+          j = json.load(open('android/app/google-services.json'))
+          pkgs = [c.get('client_info', {}).get('android_client_info', {}).get('package_name') for c in j.get('client', [])]
+          print('Packages no google-services.json:', pkgs)
+          if 'br.com.volticar.hub' not in pkgs:
+              print('ERRO: br.com.volticar.hub nao esta no google-services.json.')
+              sys.exit(1)
+          PYEOF
+              then
+                FIREBASE_ENABLED=true
+              else
+                exit 1
+              fi
+            fi
+          fi
+
+          # Re-sync depois de gravar o google-services.json e antes das mudanças
+          # manuais, para o Capacitor não sobrescrever os ajustes abaixo.
+          bunx cap sync android
+
+          if [ "$FIREBASE_ENABLED" = "true" ]; then
+            # 1) Adiciona classpath do plugin no android/build.gradle (idempotente).
+            if ! grep -q "com.google.gms:google-services" android/build.gradle; then
+              python3 -c "import re; p='android/build.gradle'; s=open(p).read(); s=re.sub(r\"(classpath ['\\\"]com\\.android\\.tools\\.build:gradle[^\\n]*\\n)\", r\"\\1        classpath 'com.google.gms:google-services:4.4.2'\\n\", s, count=1); open(p,'w').write(s)"
+            fi
+
+            # 2) Aplica o plugin no final do android/app/build.gradle (idempotente).
+            if ! grep -q "com.google.gms.google-services" android/app/build.gradle; then
+              echo "" >> android/app/build.gradle
+              echo "apply plugin: 'com.google.gms.google-services'" >> android/app/build.gradle
+            fi
+
+            # 2b) Injeta dependências do Firebase (BoM + messaging) dentro do bloco
+            # dependencies { ... } do android/app/build.gradle (idempotente).
+            # firebase-messaging traz FCM; o NativeFirebaseReadyPlugin acessa
+            # FirebaseApp/FirebaseMessaging via reflexão, então não precisamos
+            # importar essas classes diretamente no MainActivity.
+            if ! grep -q "firebase-bom" android/app/build.gradle; then
+              python3 << 'PYEOF'
+          from pathlib import Path
+          p = Path('android/app/build.gradle')
+          s = p.read_text()
+          inject = (
+              "\n    // Firebase (injetado pelo Codemagic)\n"
+              "    implementation platform('com.google.firebase:firebase-bom:33.7.0')\n"
+              "    implementation 'com.google.firebase:firebase-messaging'\n"
+              "    implementation 'com.google.firebase:firebase-analytics'\n"
+              "    // Google Play In-App Review API\n"
+              "    implementation 'com.google.android.play:review:2.0.2'\n"
+          )
+          idx = s.find('dependencies {')
+          if idx == -1:
+              # Bloco dependencies ausente, cria no final.
+              s += "\ndependencies {" + inject + "}\n"
+          else:
+              brace = s.find('{', idx)
+              s = s[:brace+1] + inject + s[brace+1:]
+          p.write_text(s)
+          PYEOF
+            fi
+          else
+            echo "Firebase nao configurado neste build; plugin google-services nao sera aplicado."
+          fi
+
+          # 3) Permissões Android necessárias para notificações e localização em tempo real.
+          python3 << 'PYEOF'
+          from pathlib import Path
+          p = Path('android/app/src/main/AndroidManifest.xml')
+          s = p.read_text()
+          permissions = [
+              '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+              '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
+              '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
+          ]
+          insert_at = s.find('<application')
+          for perm in permissions:
+              name = perm.split('android:name="', 1)[1].split('"', 1)[0]
+              if name not in s and insert_at != -1:
+                  s = s[:insert_at] + perm + '\n    ' + s[insert_at:]
+                  insert_at = s.find('<application')
+          if 'android.hardware.location.gps' not in s and insert_at != -1:
+              feature = '<uses-feature android:name="android.hardware.location.gps" android:required="false" />'
+              s = s[:insert_at] + feature + '\n    ' + s[insert_at:]
+          p.write_text(s)
+          PYEOF
+
+          # 4) Plugin nativo de segurança: no Android o JS NAO chama
+          # PushNotifications.register(), porque esse método pode derrubar o app
+          # quando o Firebase não está inicializado. Em vez disso, este plugin
+          # valida o Firebase e busca o token FCM por reflexão com falha controlada.
+          MAIN_ACTIVITY="android/app/src/main/java/br/com/volticar/hub/MainActivity.java"
+          PLUGIN_DIR="android/app/src/main/java/br/com/volticar/hub"
+          mkdir -p "$PLUGIN_DIR"
+          cat > "$PLUGIN_DIR/NativeFirebaseReadyPlugin.java" << 'JAVAEOF'
+          package br.com.volticar.hub;
+
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import java.util.List;
+          import java.util.concurrent.TimeUnit;
+
+          @CapacitorPlugin(name = "NativeFirebaseReady")
+          public class NativeFirebaseReadyPlugin extends Plugin {
+              @PluginMethod
+              public void isReady(PluginCall call) {
+                  JSObject ret = new JSObject();
+                  try {
+                      Class<?> firebaseApp = Class.forName("com.google.firebase.FirebaseApp");
+                      List<?> apps = (List<?>) firebaseApp
+                          .getMethod("getApps", android.content.Context.class)
+                          .invoke(null, getContext());
+                      boolean ready = apps != null && !apps.isEmpty();
+                      ret.put("ready", ready);
+                      if (!ready) ret.put("reason", "FirebaseApp not initialized");
+                      call.resolve(ret);
+                  } catch (Throwable e) {
+                      ret.put("ready", false);
+                      ret.put("reason", e.getMessage());
+                      call.resolve(ret);
+                  }
+              }
+
+              @PluginMethod
+              public void getToken(PluginCall call) {
+                  new Thread(() -> {
+                      JSObject ret = new JSObject();
+                      try {
+                          Class<?> firebaseApp = Class.forName("com.google.firebase.FirebaseApp");
+                          List<?> apps = (List<?>) firebaseApp
+                              .getMethod("getApps", android.content.Context.class)
+                              .invoke(null, getContext());
+                          if (apps == null || apps.isEmpty()) {
+                              ret.put("ready", false);
+                              ret.put("reason", "FirebaseApp not initialized");
+                              call.resolve(ret);
+                              return;
+                          }
+                          Class<?> firebaseMessaging = Class.forName("com.google.firebase.messaging.FirebaseMessaging");
+                          Object messaging = firebaseMessaging.getMethod("getInstance").invoke(null);
+                          Object task = firebaseMessaging.getMethod("getToken").invoke(messaging);
+                          Class<?> taskClass = Class.forName("com.google.android.gms.tasks.Task");
+                          Class<?> tasks = Class.forName("com.google.android.gms.tasks.Tasks");
+                          Object token = tasks
+                              .getMethod("await", taskClass, long.class, TimeUnit.class)
+                              .invoke(null, task, 10L, TimeUnit.SECONDS);
+                          ret.put("ready", true);
+                          ret.put("token", String.valueOf(token));
+                          call.resolve(ret);
+                      } catch (Throwable e) {
+                          Throwable cause = e.getCause() != null ? e.getCause() : e;
+                          ret.put("ready", false);
+                          ret.put("reason", cause.getMessage());
+                          call.resolve(ret);
+                      }
+                   }).start();
+               }
+           }
+          JAVAEOF
+
+          # Plugin nativo de review in-app (Google Play In-App Review API).
+          cat > "$PLUGIN_DIR/RateAppPlugin.java" << 'JAVAEOF'
+          package br.com.volticar.hub;
+
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import com.google.android.gms.tasks.Task;
+          import com.google.android.play.core.review.ReviewInfo;
+          import com.google.android.play.core.review.ReviewManager;
+          import com.google.android.play.core.review.ReviewManagerFactory;
+
+          @CapacitorPlugin(name = "RateApp")
+          public class RateAppPlugin extends Plugin {
+              @PluginMethod
+              public void requestReview(PluginCall call) {
+                  JSObject ret = new JSObject();
+                  try {
+                      ReviewManager manager = ReviewManagerFactory.create(getContext());
+                      Task<ReviewInfo> request = manager.requestReviewFlow();
+                      request.addOnCompleteListener((task) -> {
+                          if (!task.isSuccessful()) {
+                              ret.put("flowShown", false);
+                              call.resolve(ret);
+                              return;
+                          }
+                          ReviewInfo reviewInfo = task.getResult();
+                          Task<Void> flow = manager.launchReviewFlow(getActivity(), reviewInfo);
+                          flow.addOnCompleteListener((flowTask) -> {
+                              // O fluxo foi apresentado (mesmo que o usuário nao interaja).
+                              ret.put("flowShown", true);
+                              call.resolve(ret);
+                          });
+                      });
+                  } catch (Throwable e) {
+                      ret.put("flowShown", false);
+                      call.resolve(ret);
+                  }
+              }
+          }
+          JAVAEOF
+
+          python3 << 'PYEOF'
+          from pathlib import Path
+          import re
+          p = Path('android/app/src/main/java/br/com/volticar/hub/MainActivity.java')
+          s = p.read_text()
+          # Garantir import do Bundle (necessário para onCreate).
+          if 'import android.os.Bundle;' not in s:
+              s = s.replace('import com.getcapacitor.BridgeActivity;',
+                            'import com.getcapacitor.BridgeActivity;\nimport android.os.Bundle;', 1)
+          # Remover imports antigos de FirebaseApp/Log — não usamos mais init manual.
+          # O FirebaseInitProvider (do google-services plugin) inicializa sozinho.
+          s = re.sub(r'^import com\.google\.firebase\.FirebaseApp;\n', '', s, flags=re.M)
+          s = re.sub(r'^import android\.util\.Log;\n', '', s, flags=re.M)
+          new_body = '''public class MainActivity extends BridgeActivity {
+               @Override
+               public void onCreate(Bundle savedInstanceState) {
+                   registerPlugin(NativeFirebaseReadyPlugin.class);
+                   registerPlugin(RateAppPlugin.class);
+                   super.onCreate(savedInstanceState);
+                   // Desativa o overscroll (efeito elastico) do WebView: ao puxar
+                   // a tela para baixo o conteudo nao arrasta e o cabecalho fixo
+                   // nunca invade a area da status bar (hora/bateria).
+                   if (getBridge() != null && getBridge().getWebView() != null) {
+                       getBridge().getWebView().setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);
+                   }
+                   // Firebase inicializa automaticamente via FirebaseInitProvider
+                   // (google-services plugin + google-services.json). NÃO chamar
+                   // FirebaseApp.initializeApp() aqui para não exigir firebase-common
+                   // no classpath do MainActivity.
+               }
+           }'''
+          # Substitui o corpo inteiro da classe (idempotente).
+          s = re.sub(r'public class MainActivity extends BridgeActivity \{[\s\S]*?\n\}',
+                     new_body, s, count=1)
+          p.write_text(s)
+          PYEOF
+
+
+
+          if [ "$FIREBASE_ENABLED" = "true" ]; then
+            echo "Firebase configurado com sucesso; push nativo ativo neste build."
+          else
+            echo "Build protegido: push nativo desativado neste build, app nao deve fechar ao logar."
+          fi
+          echo "--- android/build.gradle ---"
+          grep -n "google-services\|com.android.tools" android/build.gradle || true
+          echo "--- android/app/build.gradle ---"
+          grep -n "google-services\|firebase" android/app/build.gradle || true
+           echo "--- AndroidManifest permissions ---"
+           grep -n "POST_NOTIFICATIONS\|ACCESS_COARSE_LOCATION\|ACCESS_FINE_LOCATION\|hardware.location.gps" android/app/src/main/AndroidManifest.xml || true
+           echo "--- NativeFirebaseReadyPlugin ---"
+           grep -n "NativeFirebaseReady\|FirebaseApp\|FirebaseMessaging\|getToken\|registerPlugin" "$PLUGIN_DIR/NativeFirebaseReadyPlugin.java" "$MAIN_ACTIVITY" || true
+      - name: Inject Android Auto (POI charging app, after final sync)
+        script: |
+          set -e
+          bash scripts/inject-android-car.sh
+      - name: Inject VoltiCar app icons (final native icons)
+        script: |
+          set -e
+          # Precisa rodar depois do último `cap sync`, porque o sync recria os
+          # ícones default do Capacitor em android/app/src/main/res/mipmap-*.
+          bash scripts/inject-android-icons.sh
+          # iOS: sobrescreve o AppIcon.appiconset com o logo VoltiCar oficial
+          if [ -d ios/App/App/Assets.xcassets/AppIcon.appiconset ]; then
+            bash scripts/inject-ios-icons.sh
+          fi
+          echo "--- Launcher icons after final injection ---"
+          ls -lh android/app/src/main/res/mipmap-*/ic_launcher*.png android/app/src/main/res/mipmap-anydpi-v26/ic_launcher*.xml
+          grep -R "@mipmap/ic_launcher" -n android/app/src/main/AndroidManifest.xml android/app/src/main/res/mipmap-anydpi-v26 || true
+      - name: Set version code
+        script: |
+          cd android
+          sed -i "s/versionCode .*/versionCode $(($BUILD_NUMBER + 200))/" app/build.gradle || true
+
+      - name: Verify google-services plugin processed
+        script: |
+          set -e
+          cd android
+          # Roda só a task do plugin para garantir que ele leu o JSON.
+          # Se o JSON estiver ausente/errado, falha aqui (não silenciosamente no bundle).
+          ./gradlew :app:processReleaseGoogleServices --info 2>&1 | tee /tmp/gs.log | tail -80
+          if ! grep -q "Parsing json file" /tmp/gs.log; then
+            echo "ERRO: plugin com.google.gms.google-services NAO processou google-services.json."
+            echo "Verifique: (1) GOOGLE_SERVICES_JSON é Text vs File, (2) package_name no JSON = br.com.volticar.hub, (3) classpath/apply plugin no Gradle."
+            exit 1
+          fi
+          echo "OK: google-services.json processado pelo plugin."
+
+      - name: Build release AAB
+        script: |
+          set -e
+          cd android
+          ./gradlew bundleRelease \
+            -Pandroid.injected.signing.store.file=$CM_KEYSTORE_PATH \
+            -Pandroid.injected.signing.store.password=$CM_KEYSTORE_PASSWORD \
+            -Pandroid.injected.signing.key.alias=$CM_KEY_ALIAS \
+            -Pandroid.injected.signing.key.password=$CM_KEY_PASSWORD
+      - name: Verify Android Auto in release merged manifest
+        script: |
+          set -e
+          python3 scripts/android-car-manifest.py verify-release android/app/build
+      - name: Verify icons inside the AAB
+        script: |
+          set -e
+          # Prova final: abre o .aab assinado e compara os ic_launcher com
+          # public/icon-*.png. Se sair o ícone antigo, o build falha AQUI.
+          python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --disable-pip-version-check Pillow
+          python3 scripts/verify-aab-icons.py
+
+    artifacts:
+      - android/app/build/outputs/**/*.aab
+      - android/app/build/intermediates/merged_manifests/release/**/AndroidManifest.xml
+      - android/app/build/intermediates/merged_manifest/release/**/AndroidManifest.xml
+      - android/app/build/outputs/**/mapping.txt
+    # publishing:
+    #   google_play:                       # descomentar quando criar service account (Passo 4)
+    #     credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+    #     track: internal
+    #     submit_as_draft: true
+
+  ios-workflow:
+    name: VoltiCar iOS
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: Codemagic 2   # nome da integração App Store Connect no Codemagic (Teams → Integrations)
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: br.com.volticar.hub
+      # Disponibiliza GOOGLE_SERVICE_INFO_PLIST neste workflow. O grupo já é
+      # usado pelo Android, mas grupos de variáveis precisam ser vinculados
+      # separadamente em cada workflow do Codemagic.
+      groups:
+        - firebase
+      node: 22
+      xcode: latest
+      cocoapods: default
+      vars:
+        BUNDLE_ID: "br.com.volticar.hub"
+        # Piso da versão de marketing. O passo "Set bundle id and version"
+        # consulta o App Store Connect e usa sempre uma versão MAIOR que a
+        # última já enviada/aprovada (train fechado), então este valor só é
+        # usado como fallback quando a API não responde.
+        IOS_MARKETING_VERSION: "1.2"
+        APP_STORE_APPLE_ID: 6791201667  # Apple ID numérico do app VoltiCar no App Store Connect
+        APPLE_TEAM_ID: "MFS2F94V3K"     # Team ID da conta Apple Developer (Romário Castro)
+    scripts:
+      - name: Install dependencies
+        script: |
+          npm install -g bun
+          bun install
+      - name: Build web bundle
+        script: |
+          bun run build || true
+          mkdir -p dist
+          if [ ! -f dist/index.html ]; then
+            echo '<!doctype html><meta http-equiv="refresh" content="0;url=https://hub.volticar.com.br">' > dist/index.html
+          fi
+      - name: Add iOS platform
+        script: |
+          set -e
+          # Garante template iOS completo (Podfile incluso). Se a pasta ios existir
+          # mas sem Podfile (estado corrompido), recria do zero.
+          if [ -d "ios" ] && [ ! -f "ios/App/Podfile" ]; then
+            echo "Pasta ios existe sem Podfile — recriando."
+            rm -rf ios
+          fi
+          if [ ! -d "ios" ]; then
+            # Capacitor 8 usa SPM por padrão (sem Podfile). Forçamos CocoaPods
+            # para gerar Podfile e permitir o build via App.xcworkspace.
+            # O plugin @e-is/capacitor-bluetooth-serial é excluído no iOS via
+            # capacitor.config.ts > ios.includePlugins, antes do pod install.
+            bunx cap add ios --packagemanager cocoapods
+          fi
+          bunx cap sync ios
+          echo "--- ios tree ---"
+          ls -la ios/App || true
+          if [ ! -f "ios/App/Podfile" ]; then
+            echo "ERRO: cap add/sync nao gerou ios/App/Podfile."
+            exit 1
+          fi
+          # Garantia extra: se esse plugin aparecer no Podfile, o allowlist iOS
+          # não foi aplicado e o build falharia no CocoaPods.
+          if grep -q "EIsCapacitorBluetoothSerial\|capacitor-bluetooth-serial" ios/App/Podfile; then
+            echo "ERRO: @e-is/capacitor-bluetooth-serial entrou no Podfile iOS. Verifique ios.includePlugins em capacitor.config.ts."
+            exit 1
+          fi
+          # Garantia: BLE nativo (iOS não tem Web Bluetooth) precisa estar no Podfile.
+          # Sem esse pod, o JS chama BluetoothLe e recebe "plugin not implemented on ios".
+          if ! grep -q "CapacitorCommunityBluetoothLe\|capacitor-community/bluetooth-le" ios/App/Podfile; then
+            echo "ERRO: @capacitor-community/bluetooth-le nao entrou no Podfile iOS."
+            echo "Verifique ios.includePlugins em capacitor.config.ts e se o pacote esta instalado."
+            exit 1
+          fi
+          echo "--- Podfile final ---"
+          cat ios/App/Podfile
+      - name: Inject VoltiCar iOS app icon
+        script: |
+          set -e
+          # PRECISA rodar DEPOIS de `bunx cap sync ios` — antes disso o
+          # diretório ios/App/App/Assets.xcassets/AppIcon.appiconset não
+          # existe e o AppIcon default do Capacitor fica no build.
+          if [ ! -d ios/App/App/Assets.xcassets/AppIcon.appiconset ]; then
+            echo "ERRO: AppIcon.appiconset não existe após cap sync ios."
+            exit 1
+          fi
+          bash scripts/inject-ios-icons.sh
+          echo "--- AppIcon final ---"
+          ls -lh ios/App/App/Assets.xcassets/AppIcon.appiconset/ | head -20
+      - name: Configure Firebase iOS (GoogleService-Info + plugin FCM)
+        script: |
+          set -e
+          # Push no iOS usa APNs diretamente, com FCM como caminho adicional.
+          # O AppDelegate precisa encaminhar o token APNs ao plugin Capacitor;
+          # o script abaixo injeta e valida esses callbacks nativos.
+          # Aceita os formatos usados pelo Codemagic: variável File (caminho),
+          # XML colado, Base64 e os nomes alternativos mais comuns. Também
+          # aproveita um arquivo seguro copiado pelo CI para o checkout.
+          IOS_FIREBASE_VALUE="${GOOGLE_SERVICE_INFO_PLIST:-${GOOGLE_SERVICE_INFO_PLIST_BASE64:-${FIREBASE_IOS_PLIST:-}}}"
+          IOS_FIREBASE_DEST="ios/App/App/GoogleService-Info.plist"
+          IOS_FIREBASE_SOURCE=""
+
+          if [ -n "$IOS_FIREBASE_VALUE" ] && [ -f "$IOS_FIREBASE_VALUE" ]; then
+            IOS_FIREBASE_SOURCE="$IOS_FIREBASE_VALUE"
+          elif [ -f "GoogleService-Info.plist" ]; then
+            IOS_FIREBASE_SOURCE="GoogleService-Info.plist"
+          elif [ -f "$CM_BUILD_DIR/GoogleService-Info.plist" ]; then
+            IOS_FIREBASE_SOURCE="$CM_BUILD_DIR/GoogleService-Info.plist"
+          fi
+
+          if [ -n "$IOS_FIREBASE_SOURCE" ]; then
+            cp "$IOS_FIREBASE_SOURCE" "$IOS_FIREBASE_DEST"
+          elif printf '%s' "$IOS_FIREBASE_VALUE" | grep -q '<plist'; then
+            printf '%s' "$IOS_FIREBASE_VALUE" > "$IOS_FIREBASE_DEST"
+          elif [ -n "$IOS_FIREBASE_VALUE" ] && printf '%s' "$IOS_FIREBASE_VALUE" | base64 --decode > "$IOS_FIREBASE_DEST" 2>/dev/null; then
+            : # conteúdo Base64 decodificado
+          else
+            rm -f "$IOS_FIREBASE_DEST"
+            echo "ERRO: configuração Firebase do app iOS ausente."
+            echo "No grupo 'firebase' do Codemagic, adicione UMA destas variáveis:"
+            echo "  GOOGLE_SERVICE_INFO_PLIST (arquivo ou XML completo), ou"
+            echo "  GOOGLE_SERVICE_INFO_PLIST_BASE64 (arquivo convertido em Base64)."
+            echo "O grupo está ligado ao workflow; atualmente ele contém apenas a configuração Android ou não está disponível para este app."
+            exit 1
+          fi
+
+          # plutil valida XML/binário e lê o Bundle ID sem imprimir segredos.
+          plutil -lint "$IOS_FIREBASE_DEST"
+          PLIST_BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :BUNDLE_ID' "$IOS_FIREBASE_DEST" 2>/dev/null || true)
+          PLIST_APP_ID=$(/usr/libexec/PlistBuddy -c 'Print :GOOGLE_APP_ID' "$IOS_FIREBASE_DEST" 2>/dev/null || true)
+          PLIST_SENDER_ID=$(/usr/libexec/PlistBuddy -c 'Print :GCM_SENDER_ID' "$IOS_FIREBASE_DEST" 2>/dev/null || true)
+          if [ "$PLIST_BUNDLE_ID" != "$BUNDLE_ID" ]; then
+            echo "ERRO: GoogleService-Info.plist pertence a '$PLIST_BUNDLE_ID', esperado '$BUNDLE_ID'."
+            exit 1
+          fi
+          if [ -z "$PLIST_APP_ID" ] || [ -z "$PLIST_SENDER_ID" ]; then
+            echo "ERRO: GoogleService-Info.plist iOS incompleto (GOOGLE_APP_ID/GCM_SENDER_ID ausente)."
+            exit 1
+          fi
+          echo "OK: GoogleService-Info.plist iOS validado para $BUNDLE_ID"
+          sudo gem install xcodeproj --no-document || gem install xcodeproj --user-install --no-document
+          ruby scripts/inject-ios-firebase.rb
+          grep -n "FirebaseMessaging" ios/App/Podfile
+          grep -q "NativeFirebaseReadyPlugin.swift" ios/App/App.xcodeproj/project.pbxproj
+          grep -q "NativeFirebaseReadyPlugin.m" ios/App/App.xcodeproj/project.pbxproj
+          grep -q "NativeFirebaseReady" ios/App/App/NativeFirebaseReadyPlugin.m
+          grep -q "aps-environment" ios/App/App/App.entitlements
+          grep -q "CODE_SIGN_ENTITLEMENTS = App/App.entitlements" ios/App/App.xcodeproj/project.pbxproj
+          grep -q "GoogleService-Info.plist" ios/App/App.xcodeproj/project.pbxproj
+          grep -q "capacitorDidRegisterForRemoteNotifications" ios/App/App/AppDelegate.swift
+          grep -q "capacitorDidFailToRegisterForRemoteNotifications" ios/App/App/AppDelegate.swift
+          test -f ios/App/App/GoogleService-Info.plist
+          echo "OK: callbacks APNs, plugin FCM iOS e capability Push presentes no target"
+      - name: Install CocoaPods
+        script: |
+          set -e
+          # Injeta a Widget Extension (Live Activity / Dynamic Island) ANTES do
+          # pod install para que o Podfile inclua o novo target automaticamente
+          # via `abstract_target 'App'` do Capacitor. A gem xcodeproj vem
+          # com o macOS ruby default, mas garantimos aqui.
+          # Live Activity / Dynamic Island (Widget Extension) TEMPORARIAMENTE DESATIVADA
+          # para desbloquear a publicação. O target VoltiCarObdWidgetExtension exige
+          # App ID + Provisioning Profile próprios (br.com.volticar.hub.obdwidget) e
+          # estava travando o archive. Reativar depois de criar o profile dedicado.
+          # sudo gem install xcodeproj --no-document || gem install xcodeproj --user-install --no-document
+          # BUNDLE_ID="$BUNDLE_ID" APPLE_TEAM_ID="$APPLE_TEAM_ID" ruby scripts/inject-ios-live-activity.rb
+          # ruby -r xcodeproj -e "p Xcodeproj::Project.open('ios/App/App.xcodeproj').targets.map(&:name)"
+          cd ios/App
+          pod repo update || true
+          pod install
+      - name: Set bundle id and version
+        script: |
+          set -e
+          cd ios/App
+          /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $BUNDLE_ID" App/Info.plist || true
+          # Versões já enviadas ficam com o train fechado na Apple (erro 90062 /
+          # 90186). O script consulta o App Store Connect e devolve a próxima
+          # versão livre automaticamente a cada build.
+          NEXT_VERSION=$(cd ../.. && python3 scripts/ios-next-version.py)
+          if [ -z "$NEXT_VERSION" ]; then
+            echo "ERRO: nao foi possivel determinar a versao iOS."
+            exit 1
+          fi
+          # Garantia extra: a versão nova precisa ser MAIOR que o piso (1.2 já
+          # foi enviada e o train está fechado na Apple).
+          python3 - "$NEXT_VERSION" "$IOS_MARKETING_VERSION" << 'PYEOF'
+          import re, sys
+          def p(v):
+              n = [int(x) for x in re.findall(r"\d+", v)[:3]]
+              return tuple(n + [0] * (3 - len(n)))
+          nxt, floor = p(sys.argv[1]), p(sys.argv[2])
+          if nxt <= floor:
+              print(f"ERRO: versao {sys.argv[1]} nao e maior que o piso {sys.argv[2]}.")
+              sys.exit(1)
+          PYEOF
+          IOS_MARKETING_VERSION="$NEXT_VERSION"
+          agvtool new-marketing-version "$IOS_MARKETING_VERSION"
+          agvtool new-version -all $(($BUILD_NUMBER + 200))
+          ACTUAL_MARKETING_VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' App/Info.plist)
+          ACTUAL_BUILD_VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' App/Info.plist)
+          if [ "$ACTUAL_MARKETING_VERSION" != "$IOS_MARKETING_VERSION" ]; then
+            echo "ERRO: versão iOS esperada $IOS_MARKETING_VERSION, encontrada $ACTUAL_MARKETING_VERSION."
+            exit 1
+          fi
+          echo "OK: versão iOS $ACTUAL_MARKETING_VERSION (build $ACTUAL_BUILD_VERSION)"
+      - name: Inject iOS privacy purpose strings (Info.plist)
+        script: |
+          set -e
+          # Apple exige NSPhotoLibraryUsageDescription (obrigatório) e strings de
+          # localização (avisos ITMS-90683). Sem elas, a Apple rejeita o build.
+          # Usamos PlistBuddy: Add falha se a chave já existe, então caímos pra Set.
+          PLIST="ios/App/App/Info.plist"
+          add_or_set() {
+            local key="$1"
+            local value="$2"
+            /usr/libexec/PlistBuddy -c "Add :$key string $value" "$PLIST" 2>/dev/null \
+              || /usr/libexec/PlistBuddy -c "Set :$key $value" "$PLIST"
+          }
+          add_or_set NSPhotoLibraryUsageDescription "O VoltiCar acessa suas fotos para você anexar imagens de veículos, avarias e comprovantes ao seu perfil e orçamentos."
+          add_or_set NSPhotoLibraryAddUsageDescription "O VoltiCar salva imagens capturadas (como QR Codes e relatórios) na sua biblioteca de fotos quando você solicita."
+          add_or_set NSCameraUsageDescription "O VoltiCar usa a câmera para você fotografar veículos, placas, QR Codes de recarga e documentos."
+          add_or_set NSLocationWhenInUseUsageDescription "O VoltiCar usa sua localização para mostrar pontos de recarga próximos, oficinas e serviços na sua região."
+          add_or_set NSLocationAlwaysAndWhenInUseUsageDescription "O VoltiCar usa sua localização para exibir pontos de recarga e oficinas próximas, mesmo com o app em segundo plano quando você habilita alertas de rota."
+          add_or_set NSMicrophoneUsageDescription "O VoltiCar pode usar o microfone durante chamadas de suporte e gravação opcional de notas de voz sobre o veículo."
+          add_or_set NSBluetoothAlwaysUsageDescription "O VoltiCar se conecta a adaptadores OBD-II via Bluetooth para leitura de dados do veículo."
+          add_or_set NSBluetoothPeripheralUsageDescription "O VoltiCar se conecta a adaptadores OBD-II via Bluetooth para leitura de dados do veículo."
+          echo "--- Info.plist purpose strings ---"
+          /usr/libexec/PlistBuddy -c "Print" "$PLIST" | grep -E "Usage|Description" || true
+      - name: Disable WKWebView bounce (status bar protection)
+        script: |
+          set -e
+          # Desativa o rubber-band do WKWebView: puxar a tela para baixo nao
+          # arrasta o documento, entao o cabecalho fixo nunca expoe a status bar.
+          python3 scripts/patch-ios-bounce.py
+          grep -n "VOLTICAR_DISABLE_BOUNCE" -A 12 ios/App/App/AppDelegate.swift || true
+      - name: Inject iOS in-app review plugin
+        script: |
+          set -e
+          # Copiar o Swift para a pasta não basta: o arquivo precisa estar no
+          # target App do Xcode e o plugin precisa da macro CAP_PLUGIN (.m)
+          # para ser descoberto pelo runtime do Capacitor.
+          sudo gem install xcodeproj --no-document || gem install xcodeproj --user-install --no-document
+          ruby scripts/inject-ios-rate-app.rb
+          ls -la ios/App/App/RateAppPlugin.swift ios/App/App/RateAppPlugin.m
+      - name: Inject CarPlay EV Charging (phone + CarPlay scenes)
+        script: |
+          set -e
+          # Depois do Firebase. Modelo oficial Apple: cena do iPhone carrega o
+          # Main.storyboard (bridge único) + cena CarPlay; idempotente.
+          ruby scripts/inject-ios-carplay.rb
+          plutil -lint ios/App/App/Info.plist ios/App/App/App.entitlements
+          if grep -q "configurationForConnecting" ios/App/App/AppDelegate.swift; then
+            echo "ERRO: AppDelegate com gancho de cenas antigo."; exit 1
+          fi
+          echo "--- Info.plist final (cenas) ---"
+          /usr/libexec/PlistBuddy -c "Print :UIApplicationSceneManifest" ios/App/App/Info.plist
+          grep -q "capacitorDidRegisterForRemoteNotifications" ios/App/App/AppDelegate.swift \
+            || { echo "ERRO: callbacks Push perdidos no AppDelegate."; exit 1; }
+      - name: Automatic code signing
+        script: |
+          keychain initialize
+          # O app principal e a Widget Extension (Live Activity / Dynamic Island)
+          # usam bundle identifiers diferentes. Em assinatura manual, o archive
+          # falha se a extension não tiver um provisioning profile próprio.
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create \
+            --team-id "$APPLE_TEAM_ID" \
+            --verbose
+          # Widget Extension desativada temporariamente — não buscar signing files.
+          # app-store-connect fetch-signing-files "$BUNDLE_ID.obdwidget" \
+          #   --type IOS_APP_STORE \
+          #   --create \
+          #   --team-id "$APPLE_TEAM_ID" \
+          #   --verbose
+          keychain add-certificates
+          xcode-project use-profiles
+          # (Widget Extension signing patch removido — target não é mais criado.)
+          echo "--- Signing profiles applied ---"
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -showBuildSettings \
+            | grep -E "PRODUCT_BUNDLE_IDENTIFIER|PROVISIONING_PROFILE_SPECIFIER|DEVELOPMENT_TEAM|CODE_SIGN_STYLE" \
+            || true
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -showBuildSettings \
+            | grep -q "CODE_SIGN_ENTITLEMENTS = App/App.entitlements" \
+            || { echo "ERRO: capability Push ausente do target assinado."; exit 1; }
+      - name: Build IPA
+        script: |
+          set -e
+          xcode-project build-ipa \
+            --workspace ios/App/App.xcworkspace \
+            --scheme App
+          IPA_PATH=$(find build/ios/ipa -name '*.ipa' -print -quit)
+          if [ -z "$IPA_PATH" ]; then
+            echo "ERRO: IPA não foi gerado."
+            exit 1
+          fi
+          rm -rf /tmp/volticar-ipa-check
+          mkdir -p /tmp/volticar-ipa-check
+          unzip -q "$IPA_PATH" -d /tmp/volticar-ipa-check
+          APP_PATH=$(find /tmp/volticar-ipa-check/Payload -maxdepth 1 -name '*.app' -print -quit)
+          codesign -d --entitlements :- "$APP_PATH" > /tmp/volticar-entitlements.plist 2>/dev/null
+          /usr/libexec/PlistBuddy -c 'Print :aps-environment' /tmp/volticar-entitlements.plist \
+            || { echo "ERRO: IPA final sem entitlement aps-environment."; exit 1; }
+          test -f "$APP_PATH/GoogleService-Info.plist" \
+            || { echo "ERRO: IPA final sem GoogleService-Info.plist."; exit 1; }
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.carplay-charging' /tmp/volticar-entitlements.plist)" = "true" ] \
+            || { echo "ERRO: IPA final sem entitlement carplay-charging."; exit 1; }
+          SCENES=":UIApplicationSceneManifest:UISceneConfigurations"
+          /usr/libexec/PlistBuddy -c "Print $SCENES:UIWindowSceneSessionRoleApplication:0:UISceneDelegateClassName" "$APP_PATH/Info.plist" | grep -q "PhoneSceneDelegate" \
+            || { echo "ERRO: cena do iPhone ausente (causaria tela preta)."; exit 1; }
+          [ "$(/usr/libexec/PlistBuddy -c "Print $SCENES:UIWindowSceneSessionRoleApplication:0:UISceneStoryboardFile" "$APP_PATH/Info.plist")" = "Main" ] \
+            || { echo "ERRO: cena do iPhone sem Main.storyboard."; exit 1; }
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :UIApplicationSceneManifest:UIApplicationSupportsMultipleScenes' "$APP_PATH/Info.plist")" = "true" ] \
+            || { echo "ERRO: manifesto de cenas incompleto para CarPlay."; exit 1; }
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :UIMainStoryboardFile' "$APP_PATH/Info.plist")" = "Main" ] \
+            || { echo "ERRO: storyboard principal nao declarado."; exit 1; }
+          test -f "$APP_PATH/Base.lproj/Main.storyboardc/Info.plist" -o -d "$APP_PATH/Main.storyboardc" -o -d "$APP_PATH/Base.lproj/Main.storyboardc" \
+            || { echo "ERRO: Main.storyboard ausente no IPA."; exit 1; }
+          /usr/libexec/PlistBuddy -c "Print $SCENES:CPTemplateApplicationSceneSessionRoleApplication:0:UISceneDelegateClassName" "$APP_PATH/Info.plist" | grep -q "CarPlaySceneDelegate" \
+            || { echo "ERRO: cena CarPlay ausente."; exit 1; }
+          for CLS in PhoneSceneDelegate CarPlaySceneDelegate; do
+            strings "$APP_PATH/App" | grep -q "$CLS" || { echo "ERRO: $CLS nao compilado no binario."; exit 1; }
+          done
+          codesign -dvv "$APP_PATH" 2>&1 | grep -q "Authority=Apple Distribution" \
+            || { echo "ERRO: IPA nao assinado com Apple Distribution."; exit 1; }
+          codesign --verify --deep --strict "$APP_PATH" || { echo "ERRO: assinatura invalida."; exit 1; }
+          echo "OK: IPA com Apple Distribution, Push, Firebase, cena iPhone e cena CarPlay EV Charging"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

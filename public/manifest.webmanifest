@@ -1,0 +1,39 @@
+{
+  "name": "VoltiCar",
+  "short_name": "VoltiCar",
+  "description": "Hub de mobilidade elétrica — garagem, scanner OBD, recarga e classificados.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0a0a0a",
+  "theme_color": "#22c55e",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Minha Garagem",
+      "short_name": "Garagem",
+      "description": "Acesso rápido aos seus veículos",
+      "url": "/garagem",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "OBD Scanner",
+      "short_name": "OBD",
+      "description": "Abrir scanner OBD do último veículo",
+      "url": "/garagem",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Mapa de Recarga",
+      "short_name": "Recarga",
+      "description": "Encontrar eletropostos",
+      "url": "/mapa-recarga",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
+    }
+  ]
+}
